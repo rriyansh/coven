@@ -68,6 +68,27 @@ containers are documented at **https://docs.opencoven.ai/docs/guide/install**.
 
 ---
 
+## Quickstart & Run Commands
+
+With Git and Rustup installed, clone this fork and build the lockfile-pinned
+CLI. Rustup selects the exact toolchain declared in `rust-toolchain.toml`.
+
+```bash
+git clone --branch main --single-branch https://github.com/rriyansh/coven.git && cd coven
+cargo build --locked -p coven-cli
+./target/debug/coven --help
+./target/debug/coven doctor
+./target/debug/coven daemon start
+# Stop the daemon when you are finished:
+./target/debug/coven daemon stop
+```
+
+No environment variables are required for the CLI or local daemon. Work that
+uses a provider needs a separately installed and signed-in provider harness;
+`doctor` can report which is missing.
+
+---
+
 ## Quick start
 
 ```bash
