@@ -80,7 +80,7 @@ cargo build --locked -p coven-cli
 ./target/debug/coven doctor
 ./target/debug/coven daemon start
 # Stop the daemon when you are finished:
-./target/debug/coven daemon stop
+# ./target/debug/coven daemon stop
 ```
 
 No environment variables are required for the CLI or local daemon. Work that
