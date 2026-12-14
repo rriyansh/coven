@@ -89,6 +89,16 @@ uses a provider needs a separately installed and signed-in provider harness;
 
 ---
 
+### First-run checks by layer
+
+| What you want to check | Start here |
+| --- | --- |
+| The CLI and provider harness are installed | Run `coven doctor` from the project folder. If a provider harness is missing or unsigned in, fix that provider's setup first. |
+| The interactive engine is available | Check `coven engine status` and `coven engine which`. In a source build, use the same CLI executable for both commands, rather than switching to an npm copy on your PATH. |
+| A session was registered with the daemon | Run `coven sessions` after launching the local daemon and a session. An engine version check does not establish that a session was recorded. |
+
+The [interactive quickstart](CHAT-QUICKSTART.md) explains where the CLI looks for the engine. Keep provider credentials and project contents out of shared diagnostics.
+
 ## Quick start
 
 ```bash
