@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 const HELP_ARGS = ['help', '--all', '--json'];
 const HELP_SCHEMA_VERSION = 1;
+const DEFAULT_TIMEOUT_MS = 10000;
+const MAX_TIMEOUT_MS = 120000;
 const DOCS_ORIGIN = 'https://docs.opencoven.ai';
 const DOCS_PATH_PREFIX = '/docs/';
 const ANSI_ESCAPE_RE = /\u001b\[[0-?]*[ -/]*[@-~]/u;
@@ -17,7 +19,7 @@ const WINDOWS_MACHINE_PATH_RE =
 const INTERNAL_COMMAND_NAMES = new Set(['process-supervisor', 'serve']);
 
 function usage() {
-  return 'Usage: node scripts/export-cli-help-contract.mjs --binary <command> [--binary-arg <arg>]... --output <path>';
+  return 'Usage: node scripts/export-cli-help-contract.mjs --binary <command> [--binary-arg <arg>]... --output <path> [--timeout-ms <ms>]';
 }
 
 function fail(message) {
@@ -80,6 +82,15 @@ function normalizeDocsUrl(value, label) {
   return `${parsed.origin}${parsed.pathname}${parsed.hash}`;
 }
 
+function validateTimeout(value) {
+  const milliseconds = Number(value);
+  if (!/^\d+$/u.test(String(value)) || !Number.isSafeInteger(milliseconds)
+      || milliseconds < 1 || milliseconds > MAX_TIMEOUT_MS) {
+    fail(`--timeout-ms must be an integer between 1 and ${MAX_TIMEOUT_MS}`);
+  }
+  return milliseconds;
+}
+
 export function parseArgs(argv) {
   const options = { binaryArgs: [] };
   let index = 0;
@@ -126,6 +137,17 @@ export function parseArgs(argv) {
         fail('missing value for --output');
       }
       options.output = argv[index + 1];
+      index += 2;
+      continue;
+    }
+
+    if (argument.startsWith('--timeout-ms=')) {
+      options.timeoutMs = validateTimeout(argument.slice('--timeout-ms='.length));
+      index += 1;
+      continue;
+    }
+    if (argument === '--timeout-ms') {
+      options.timeoutMs = validateTimeout(argv[index + 1]);
       index += 2;
       continue;
     }
@@ -213,13 +235,19 @@ export function normalizeCliHelpContract(payload) {
   };
 }
 
-export function exportCliHelpContract({ binary, binaryArgs = [], output }) {
+export function exportCliHelpContract({ binary, binaryArgs = [], output, timeoutMs = DEFAULT_TIMEOUT_MS }) {
+  const timeout = validateTimeout(timeoutMs);
   const commandArgs = [...binaryArgs, ...HELP_ARGS];
   const result = spawnSync(binary, commandArgs, {
     encoding: 'utf8',
     maxBuffer: 10 * 1024 * 1024,
+    timeout,
+    killSignal: 'SIGKILL',
   });
 
+  if (result.error?.code === 'ETIMEDOUT') {
+    throw new Error(`CLI help contract command timed out after ${timeout} ms`);
+  }
   if (result.error) {
     throw new Error(`failed to execute ${binary}: ${result.error.message}`);
   }

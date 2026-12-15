@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -160,6 +160,32 @@ test('exports a deterministic pretty contract with a trailing newline', () => {
   });
   assert.equal(second.result.status, 0, second.result.stderr);
   assert.equal(readFileSync(second.outputPath, 'utf8'), readFileSync(first.outputPath, 'utf8'));
+});
+
+test('times out a stalled help command without creating an export', () => {
+  const directory = testDir('stalled help');
+  const outputPath = path.join(directory, 'help.json');
+  const result = spawnSync(process.execPath, [
+    scriptPath, '--binary', process.execPath,
+    '--binary-arg=-e', '--binary-arg=setTimeout(() => process.exit(7), 1600)',
+    '--binary-arg=--', '--output', outputPath, '--timeout-ms', '500',
+  ], { cwd: repoRoot, encoding: 'utf8', timeout: 6000 });
+
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /CLI help contract command timed out after 500 ms/);
+  assert.equal(existsSync(outputPath), false);
+});
+
+test('rejects malformed or out-of-range timeouts without running the binary', () => {
+  for (const timeout of ['0', '-1', '0.1', '10ms', '120001', '']) {
+    const result = spawnSync(process.execPath, [
+      scriptPath, '--binary', 'unused-command', '--output', 'unused.json',
+      '--timeout-ms=' + timeout,
+    ], { cwd: repoRoot, encoding: 'utf8', timeout: 6000 });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--timeout-ms must be an integer between 1 and 120000/);
+  }
 });
 
 test('rejects duplicate command names', () => {
