@@ -84,6 +84,10 @@ Drift fails loudly instead of silently: `crates/coven-cli/src/help.rs` errors at
 node scripts/export-cli-help-contract.mjs --binary target/debug/coven --output help-contract.json
 ```
 
+The help command has a 10-second deadline. If a slow local build needs more
+time, pass `--timeout-ms <ms>` (1–120000). A timeout leaves the existing export
+unchanged and does not write a new one.
+
 ## Access paths developers should exercise
 
 Run these from a clean, representative project directory. They are ordered from read-only inspection to daemon activation; the final launch is intentionally opt-in.
